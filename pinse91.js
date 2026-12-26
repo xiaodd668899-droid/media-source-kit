@@ -107,7 +107,7 @@
     },
     key: 'pinse91',
     name: '91PinSe',
-    version: '0.1.0',
+    version: '0.1.1',
     minAppVersion: '0.13.6',
     type: 'video',
     category: 'adult',
@@ -168,11 +168,6 @@
         // Keep the framework's classified errors (TIMEOUT/NETWORK/etc.).
         throw e;
       }
-      if (r.status === 404) throw Park.error('NOT_FOUND', '影片不存在');
-      if (r.status === 403 || r.status === 429) {
-        throw Park.error('BLOCKED', '请求被拒绝或过于频繁，请稍后重试', {status: r.status});
-      }
-      if (!r.ok) throw Park.error('HTTP', '站点请求失败，请稍后重试', {status: r.status});
       const finalUrl = r.url || url;
       let parsed;
       try {
@@ -183,9 +178,25 @@
       if (!this.siteUrl(parsed)) throw Park.error('BLOCKED', '站点跳转到了未授权地址');
       const body = typeof r.body === 'string' ? r.body : '';
       if (body.length > 4 * 1024 * 1024) throw Park.error('PARSE', '影片页面过大');
-      if (/cf-chl-|challenge-platform\/|cf-turnstile|just a moment|attention required|checking your browser/i.test(body)) {
+      // Only treat the response as an interstitial when the title or challenge-only
+      // markup is present. Normal Cloudflare sites also load challenge-platform
+      // scripts and may embed Turnstile widgets, so those alone are not evidence
+      // that the page is blocked.
+      const head = body.slice(0, 262144);
+      const title = (head.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const challengeTitle = /^(?:just a moment(?:\.{3}|…)?|attention required!?\s*\|\s*cloudflare|checking your browser.*|请稍候.*|請稍候.*|请稍等.*|請稍等.*|安全验证|安全驗證|人机验证|人機驗證)$/i.test(title);
+      const challengeMarkup = /(?:_cf_chl_opt\s*=|id\s*=\s*["'](?:challenge-form|cf-challenge-running|cf-please-wait|challenge-stage|challenge-error-text)["']|cf-mitigated\s*[:=]\s*["']?challenge)/i.test(head);
+      if (challengeTitle || challengeMarkup) {
         throw Park.error('CONFIRM_REQUIRED', '站点需要在浏览器中确认后访问', {url: finalUrl});
       }
+      if (r.status === 404) throw Park.error('NOT_FOUND', '影片不存在');
+      if (r.status === 403 || r.status === 429) {
+        throw Park.error('BLOCKED', '请求被拒绝或过于频繁，请稍后重试', {status: r.status});
+      }
+      if (!r.ok) throw Park.error('HTTP', '站点请求失败，请稍后重试', {status: r.status});
       return {html: body, doc: Park.html.parse(body), url: finalUrl};
     },
 

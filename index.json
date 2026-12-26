@@ -5,13 +5,13 @@
     {
       "key": "pinse91",
       "name": "pinse91",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "minAppVersion": "0.13.6",
       "type": "video",
       "category": "adult",
       "description": "Media catalog adapter with feeds, rankings, search and detail pages.",
       "url": "https://raw.githubusercontent.com/xiaodd668899-droid/media-source-kit/main/pinse91.js",
-      "sha256": "bcc1440b24964629355d1ed956b6a94900aa1f47faacf9f4ffa583c64e2845e6",
+      "sha256": "0f0fe32c0325c0504abb17aa0c62b30d658d954139747d9b49c15d286d0cf026",
       "apiVersion": 2
     }
   ]
