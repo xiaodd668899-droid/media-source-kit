@@ -5,7 +5,7 @@
 ## 包含文件
 
 - `pinse91.js`：插件本体，直接放入 HentaiPark 兼容源的 `assets/sources/` 目录即可被识别。
-- `index.json`：可直接添加到 HentaiPark 的源索引，插件地址指向本仓库 `main` 分支的 jsDelivr CDN。
+- `index.json`：可直接添加到 HentaiPark 的源索引，插件地址指向本仓库 `main` 分支的 GitHub Raw。
 
 ## 已实现
 
@@ -31,14 +31,16 @@ HentaiPark 的「添加站点」读取的是一个 **HTTPS 源索引地址**，�
 打开 HentaiPark →「我的」→「站点」→「＋」→ 粘贴下面的 **index.json 索引地址** →「预览」→「安装」：
 
 ```text
-https://cdn.jsdelivr.net/gh/xiaodd668899-droid/hentaipark-91pinse@main/index.json
+https://raw.githubusercontent.com/xiaodd668899-droid/hentaipark-91pinse/main/index.json
 ```
 
 安装后在站点列表启用「91PinSe / pinse91」，进入视频区刷新。索引里的插件地址是：
 
 ```text
-https://cdn.jsdelivr.net/gh/xiaodd668899-droid/hentaipark-91pinse@main/pinse91.js
+https://raw.githubusercontent.com/xiaodd668899-droid/hentaipark-91pinse/main/pinse91.js
 ```
+
+Raw 直连已实测返回 HTTP 200。国内移动网络如果打不开 Raw，可给以上两个地址套 `https://gh-proxy.com/` 前缀，或把本仓库导入支持 jsDelivr 的静态加速服务；若修改了 `index.json` 的插件地址，`sha256` 仍是插件文件的校验值，无需因地址变化而修改。
 
 如果更新了 `pinse91.js`、`index.json` 中的 `url` 或校验值有变化，重新计算并替换 `sha256`：
 
