@@ -35,16 +35,16 @@
 在宿主的「我的」→「站点」→「＋」中粘贴下面的索引地址 →「预览」→「安装」：
 
 ```text
-https://raw.githubusercontent.com/xiaodd668899-droid/media-source-kit/main/index.json
+https://gh-proxy.com/https://raw.githubusercontent.com/xiaodd668899-droid/media-source-kit/main/index.json
 ```
 
-安装后在站点列表启用 `pinse91`，进入视频区刷新。索引里的插件地址是：
+安装后在站点列表启用 `pinse91`，进入视频区刷新。索引里的插件地址同样经过 `gh-proxy.com`：
 
 ```text
-https://raw.githubusercontent.com/xiaodd668899-droid/media-source-kit/main/pinse91.js
+https://gh-proxy.com/https://raw.githubusercontent.com/xiaodd668899-droid/media-source-kit/main/pinse91.js
 ```
 
-Raw 直连已实测返回 HTTP 200。如果移动网络打不开 Raw，可给以上两个地址套 `https://gh-proxy.com/` 前缀。如果更新了 `pinse91.js`、索引中的 `url` 或校验值有变化，重新计算并替换 `sha256`：
+目标网络无法直连 GitHub Raw 时必须使用上面的 `gh-proxy.com` 地址。如果更新了 `pinse91.js`、索引中的 `url` 或校验值有变化，重新计算并替换 `sha256`：
 
 ```powershell
 (Get-FileHash -Algorithm SHA256 .\pinse91.js).Hash.ToLower()
