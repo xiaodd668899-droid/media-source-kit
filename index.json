@@ -1,16 +1,16 @@
 {
-  "name": "HentaiPark 自建源：91PinSe",
+  "name": "Media Source Kit Index",
   "apiVersion": 2,
   "sources": [
     {
       "key": "pinse91",
-      "name": "91PinSe",
+      "name": "pinse91",
       "version": "0.1.0",
       "minAppVersion": "0.13.6",
       "type": "video",
       "category": "adult",
-      "description": "91PinSe 中文成人视频：最新、热门、排行榜、搜索与详情（非官方社区插件）",
-      "url": "https://raw.githubusercontent.com/xiaodd668899-droid/hentaipark-91pinse/main/pinse91.js",
+      "description": "Media catalog adapter with feeds, rankings, search and detail pages.",
+      "url": "https://raw.githubusercontent.com/xiaodd668899-droid/media-source-kit/main/pinse91.js",
       "sha256": "bcc1440b24964629355d1ed956b6a94900aa1f47faacf9f4ffa583c64e2845e6",
       "apiVersion": 2
     }
