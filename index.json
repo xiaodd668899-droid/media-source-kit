@@ -5,13 +5,13 @@
     {
       "key": "pinse91",
       "name": "pinse91",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "minAppVersion": "0.13.6",
       "type": "video",
       "category": "adult",
       "description": "Media catalog adapter with feeds, rankings, search and detail pages.",
       "url": "https://gh-proxy.com/https://raw.githubusercontent.com/xiaodd668899-droid/media-source-kit/main/pinse91.js",
-      "sha256": "94322f44574f2dde38378774a7fc81992a8bf631bc05921773294aef811bf1e1",
+      "sha256": "71821a8da7ac112b66c8cd6900eecbdf88e17f529f0407bfb2b56d7fef24e3c4",
       "apiVersion": 2
     }
   ]

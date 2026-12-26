@@ -1,38 +1,11 @@
 /*
  * 91PinSe source for HentaiPark.
  *
- * The site was unreachable from this development machine (TLS connection was
- * reset), so selectors and endpoints are ported from the public spider
- * dee-lii/91pron_python (spider_91pinse.py). The parser is deliberately
- * defensive: only public HTTPS URLs for this site, its numeric /v/<id> pages,
- * and media URLs containing the video address are accepted.
+ * Feeds, search and detail pages are read from the public site. Playback uses
+ * the same-origin POST endpoint and headers as the site player, then hands
+ * the returned public HTTPS playlist to the host's native HLS player.
  */
 (() => {
-  const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-
-  function decodeBase64(input) {
-    let s = String(input || '')
-      .replace(/\\u003[dD]/g, '=')
-      .replace(/\\\//g, '/')
-      .replace(/-/g, '+')
-      .replace(/_/g, '/');
-    let buffer = 0;
-    let bits = 0;
-    let out = '';
-    for (let i = 0; i < s.length; i += 1) {
-      const value = B64.indexOf(s[i]);
-      if (value < 0) continue;
-      buffer = (buffer << 6) | value;
-      bits += 6;
-      if (bits >= 8) {
-        bits -= 8;
-        out += String.fromCharCode((buffer >> bits) & 0xff);
-        buffer &= (1 << bits) - 1;
-      }
-    }
-    return out;
-  }
-
   Park.register({
     i18n: {
       'zh-Hant': {
@@ -107,7 +80,7 @@
     },
     key: 'pinse91',
     name: '91PinSe',
-    version: '0.1.2',
+    version: '0.1.3',
     minAppVersion: '0.13.6',
     type: 'video',
     category: 'adult',
@@ -388,71 +361,54 @@
       }
     },
 
-    decodeMedia(doc) {
-      const candidates = [];
-      const add = (value) => {
-        const decoded = decodeBase64(value);
-        if (decoded && /^https?:\/\//i.test(decoded) && candidates.length < 64) candidates.push(decoded);
+    async videos(id) {
+      const value = this.validId(id);
+      let r;
+      try {
+        r = await this.http.request({
+          url: this.BASE + '/api/videos/' + value + '/playback',
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            Origin: this.BASE,
+          },
+          timeout: 30000,
+        });
+      } catch (e) {
+        // Preserve the framework's classified errors (TIMEOUT/NETWORK/etc.).
+        throw e;
+      }
+      if (r.status === 404) throw Park.error('NOT_FOUND', '影片不存在');
+      if (r.status === 403 || r.status === 429) {
+        throw Park.error('BLOCKED', '请求被拒绝或过于频繁，请稍后重试', {status: r.status});
+      }
+      if (!r.ok) throw Park.error('HTTP', '站点请求失败，请稍后重试', {status: r.status});
+      let data;
+      try {
+        data = JSON.parse(typeof r.body === 'string' ? r.body : '');
+      } catch (_) {
+        throw Park.error('PARSE', '此影片没有可用的视频地址');
+      }
+      const lines = [];
+      const add = (raw, label, preferred) => {
+        const url = this.mediaUrl(raw);
+        if (!url || lines.some(line => line.url === url)) return;
+        const isHls = /\.m3u8$/i.test(new URL(url).pathname);
+        lines.push({
+          quality: preferred ? 0 : 1,
+          label,
+          url,
+          format: isHls ? 'hls' : 'mp4',
+          preferred,
+          headers: {Referer: this.BASE + '/', Origin: this.BASE},
+        });
       };
-      for (const script of doc.querySelectorAll('script')) {
-        const text = script.textContent || '';
-        if (!text || text.length > 2 * 1024 * 1024 || !/\batob\b/.test(text)) continue;
-        // Pattern used by the public 91PinSe spider: two obfuscated variables
-        // followed by atob(...) in the same inline script.
-        const pair = /var\s+_\w+\s*=\s*'([A-Za-z0-9+/=\\]+)'\s*,\s*_\w+\s*=\s*'([A-Za-z0-9+/=\\]+)'/.exec(text);
-        if (pair) {
-          add(pair[1]);
-          add(pair[2]);
-        }
-        if (!candidates.length) {
-          const direct = /atob\(\s*['"]([A-Za-z0-9+/=_-]{16,16384})['"]\s*\)/g;
-          let m;
-          while ((m = direct.exec(text)) && candidates.length < 32) add(m[1]);
-        }
-        if (!candidates.length) {
-          const assigned = /=\s*['"]([A-Za-z0-9+/=_-]{24,16384})['"]/g;
-          let m;
-          while ((m = assigned.exec(text)) && candidates.length < 48) add(m[1]);
-        }
+      if (data && typeof data === 'object') {
+        add(data.url, '原画', true);
+        add(data.fallback_url, '备用线路', false);
       }
-      for (const candidate of candidates) {
-        const valid = this.mediaUrl(candidate);
-        if (valid) return valid;
-      }
-      return null;
-    },
-
-    // Kept only as a reference helper. The inline scripts on the live site can
-    // resolve to protected or per-session HLS URLs, which the host's
-    // credential-less native player cannot reliably fetch. Do not expose this
-    // as videos(): when both videos() and webVideo() exist the host prefers
-    // native playback and only falls back on an UNSUPPORTED plugin error.
-    async nativeVideos(id) {
-      const value = this.validId(id);
-      const referer = this.BASE + '/v/' + value;
-      const {doc, url} = await this.getPage(referer);
-      const media = this.decodeMedia(doc);
-      if (!media) throw Park.error('UNSUPPORTED', '此影片没有可用的视频地址');
-      const isHls = /\.m3u8$/i.test(new URL(media).pathname);
-      return [{
-        quality: 0,
-        label: '原画',
-        url: media,
-        format: isHls ? 'hls' : 'mp4',
-        preferred: true,
-        headers: {Referer: url || referer},
-      }];
-    },
-
-    // Let the site's own player run in the host's isolated in-app browser.
-    // This is the primary playback path: it stays on the same origin as the
-    // detail page and can use the site's normal session instead of the
-    // host's cookie-less native media client. Only webVideo() is exported, so
-    // HentaiPark selects its in-app web playback route without first handing
-    // the extracted stream to the native HLS player.
-    async webVideo(id) {
-      const value = this.validId(id);
-      return {url: this.BASE + '/v/' + value};
+      if (!lines.length) throw Park.error('UNSUPPORTED', '此影片没有可用的视频地址');
+      return lines;
     },
   });
 })();
