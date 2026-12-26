@@ -107,7 +107,7 @@
     },
     key: 'pinse91',
     name: '91PinSe',
-    version: '0.1.1',
+    version: '0.1.2',
     minAppVersion: '0.13.6',
     type: 'video',
     category: 'adult',
@@ -422,7 +422,12 @@
       return null;
     },
 
-    async videos(id) {
+    // Kept only as a reference helper. The inline scripts on the live site can
+    // resolve to protected or per-session HLS URLs, which the host's
+    // credential-less native player cannot reliably fetch. Do not expose this
+    // as videos(): when both videos() and webVideo() exist the host prefers
+    // native playback and only falls back on an UNSUPPORTED plugin error.
+    async nativeVideos(id) {
       const value = this.validId(id);
       const referer = this.BASE + '/v/' + value;
       const {doc, url} = await this.getPage(referer);
@@ -437,6 +442,17 @@
         preferred: true,
         headers: {Referer: url || referer},
       }];
+    },
+
+    // Let the site's own player run in the host's isolated in-app browser.
+    // This is the primary playback path: it stays on the same origin as the
+    // detail page and can use the site's normal session instead of the
+    // host's cookie-less native media client. Only webVideo() is exported, so
+    // HentaiPark selects its in-app web playback route without first handing
+    // the extracted stream to the native HLS player.
+    async webVideo(id) {
+      const value = this.validId(id);
+      return {url: this.BASE + '/v/' + value};
     },
   });
 })();
